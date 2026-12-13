@@ -45,14 +45,20 @@ public final class BangTextures {
         return new float[]{0.0F, 0.0F, 0.0F, smooth(0.55F, 1.3F, r)};
     }
 
-    /** Black ink, with dark crimson where the layers say so. */
+    /** Splash colour from the palette, with the accent tone where the layers say so. */
     private static DynamicTexture makeInk(InkShapes.Layers layers) {
         int size = layers.ink().length;
+        float[] main = BloodPalette.main();
+        float[] accent = BloodPalette.accent();
         NativeImage img = new NativeImage(size, size, true);
         for (int py = 0; py < size; py++) {
             for (int px = 0; px < size; px++) {
                 float c = layers.crimson()[py][px];
-                img.setPixelRGBA(px, py, abgr(0.03F + 0.27F * c, 0.03F - 0.015F * c, 0.035F, layers.ink()[py][px]));
+                img.setPixelRGBA(px, py, abgr(
+                        main[0] + (accent[0] - main[0]) * c,
+                        main[1] + (accent[1] - main[1]) * c,
+                        main[2] + (accent[2] - main[2]) * c,
+                        layers.ink()[py][px]));
             }
         }
         DynamicTexture tex = new DynamicTexture(img);

@@ -52,6 +52,7 @@ public final class TargetSplitEffect {
         final long start;
         final int duration;
         final boolean doom;
+        final boolean hasWall;    // a wall behind the target takes the big splatter, so the gap stays empty
         final SplitMode split;
         final Vec3 impactPoint;   // relative to the entity
         final Vec3 cutPoint;      // relative to the entity
@@ -64,6 +65,7 @@ public final class TargetSplitEffect {
         Mark(long start, BangImpact impact, Entity e) {
             this.start = start;
             this.doom = impact.kind() == ImpactKind.MOB;
+            this.hasWall = impact.hasWall();
             this.duration = doom ? Math.max(1, impact.doomTicks()) : ImpactTiming.BURST_END;
             this.split = doom ? impact.split() : SplitMode.NONE;
             this.impactPoint = impact.point().subtract(e.position());
@@ -204,8 +206,11 @@ public final class TargetSplitEffect {
             suppressNameTag = false;
         }
 
-        // The ink burst sits in the wound, between the halves
-        drawBurst(ps, real, mark, age);
+        // The gap between the halves stays empty and see-through. The big splatter goes on the wall behind
+        // (WallImpactEffect); only when there is no wall does it hang in the air behind the target instead.
+        if (!mark.hasWall) {
+            drawBurst(ps, real, mark, age);
+        }
     }
 
     /** Non-doomed targets (players...) aren't cut; they just get the ink burst. */
@@ -309,7 +314,7 @@ public final class TargetSplitEffect {
         Vec3 t1 = Math.abs(n.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).cross(n).normalize();
         Vec3 t2 = n.cross(t1).normalize();
         double crossRadius = Math.abs(n.y) > 0.9 ? mark.width * 0.5 : Math.max(mark.width, mark.height) * 0.5;
-        double half = Math.max(0.2, crossRadius / 0.55);
+        double half = Math.max(0.2, crossRadius / 0.55 * 1.3); // black core just covers the cut face
 
         Matrix4f m = ps.last().pose();
         Matrix3f nm = ps.last().normal();
@@ -331,18 +336,19 @@ public final class TargetSplitEffect {
         }
     }
 
-    /** The splatter at the instant of impact: snaps in, holds a beat, fades. Camera-facing, centred on the cut. */
+    /** The splatter at the instant of impact: snaps in, holds a beat, fades. Camera-facing. */
     private static void drawBurst(PoseStack ps, MultiBufferSource buffers, Mark mark, float age) {
         float alpha = 1.0F - smoothstep(ImpactTiming.BURST_HOLD, ImpactTiming.BURST_END, age);
         if (alpha <= 0.01F) return;
         float grow = (0.85F + 0.15F * smoothstep(0.0F, 1.5F, age)) * (1.0F + 0.08F * smoothstep(ImpactTiming.BURST_HOLD, ImpactTiming.BURST_END, age));
-        float half = (mark.doom ? Math.max(0.9F, mark.height * 0.6F) : 0.6F) * grow;
+        float half = (mark.doom ? Math.max(0.8F, mark.height * 0.45F) : 0.6F) * grow;
 
         BangTextures.ensureCreated();
         Minecraft mc = Minecraft.getInstance();
         ps.pushPose();
-        // A little past the wound along the shot, so what's left of the body sits in front of it
-        ps.translate(mark.cutPoint.x + mark.direction.x * 0.15, mark.cutPoint.y + mark.direction.y * 0.15, mark.cutPoint.z + mark.direction.z * 0.15);
+        // Behind the target along the shot (never in the gap between the halves)
+        double behind = mark.doom ? 1.0 : 0.15;
+        ps.translate(mark.cutPoint.x + mark.direction.x * behind, mark.cutPoint.y + mark.direction.y * behind, mark.cutPoint.z + mark.direction.z * behind);
         ps.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         ps.mulPose(Axis.ZP.rotationDegrees(mark.spin));
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(BangTextures.INK));

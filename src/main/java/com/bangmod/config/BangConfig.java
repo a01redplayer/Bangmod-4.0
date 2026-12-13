@@ -15,6 +15,7 @@ public final class BangConfig {
     public static final ForgeConfigSpec.DoubleValue BLOCK_DROP_CHANCE;
     public static final ForgeConfigSpec.BooleanValue RESPECT_MOB_GRIEFING;
     public static final ForgeConfigSpec.IntValue WALL_REACH;
+    public static final ForgeConfigSpec.BooleanValue RED_BLOOD;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -23,14 +24,14 @@ public final class BangConfig {
                 .comment("If false, Bang never removes blocks (only cracks and ink are shown).")
                 .define("terrainDestruction", true);
         CRATER_RADIUS = b
-                .comment("Horizontal radius of the crater in blocks. It is 30% taller than wide, like an oval.")
-                .defineInRange("craterRadius", 2.0, 0.5, 6.0);
+                .comment("Horizontal radius of the crater in blocks. It is about 1.5 times taller than wide, like the oval in the manga.")
+                .defineInRange("craterRadius", 2.4, 0.5, 6.0);
         CRATER_DEPTH = b
                 .comment("How many blocks deep the crater goes at its centre.")
-                .defineInRange("craterDepth", 2.5, 1.0, 8.0);
+                .defineInRange("craterDepth", 3.0, 1.0, 8.0);
         MAX_BLOCKS = b
                 .comment("Hard cap on blocks removed by one Bang.")
-                .defineInRange("maxBlocks", 120, 1, 1000);
+                .defineInRange("maxBlocks", 160, 1, 1000);
         MAX_HARDNESS = b
                 .comment("Blocks harder than this are left alone (stone is 1.5, obsidian is 50, bedrock can never be broken).")
                 .defineInRange("maxBlockHardness", 25.0, 0.0, 100.0);
@@ -43,6 +44,11 @@ public final class BangConfig {
         WALL_REACH = b
                 .comment("How far behind a target (in blocks) Bang still reaches a wall.")
                 .defineInRange("wallReach", 8, 1, 32);
+        b.pop();
+        b.push("visuals");
+        RED_BLOOD = b
+                .comment("true = the splashes are dark blood red (the manga's black ink is blood). false = black ink with red accents. Needs a game restart.")
+                .define("redBlood", true);
         b.pop();
         SPEC = b.build();
     }

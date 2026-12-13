@@ -104,13 +104,13 @@ public final class ImpactCalculator {
                 // The middle of the body is simply gone (like the panel): the head and shoulders are one piece,
                 // the legs another, with the torso erased between them
                 split = SplitMode.SPLIT;
-                gap = 0.30F * h;
+                gap = 0.34F * h;
                 cutPoint = new Vec3(0, Mth.clamp((float) off.y, 0.48F * h, 0.62F * h), 0);
                 cutNormal = new Vec3(0, 1, 0);
             } else {
                 // Long, low mob (cow, pig, spider...): cut across the body, the half further along the shot flies
                 split = SplitMode.SPLIT;
-                gap = Mth.clamp(0.30F * Math.max(w, h), 0.1F, 0.6F);
+                gap = Mth.clamp(0.34F * Math.max(w, h), 0.1F, 0.7F);
                 double yaw = Math.toRadians(((LivingEntity) splitTarget).yBodyRot);
                 Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
                 double sign = look.dot(forward) >= 0 ? 1.0 : -1.0;
@@ -128,7 +128,7 @@ public final class ImpactCalculator {
             wallPos = wallHit.getBlockPos();
             wallFace = wallHit.getDirection();
             rx = BangConfig.CRATER_RADIUS.get().floatValue();
-            ry = rx * 1.3F;
+            ry = rx * 1.55F;
             depth = BangConfig.CRATER_DEPTH.get().floatValue();
             carve = BangConfig.TERRAIN_DESTRUCTION.get();
         }

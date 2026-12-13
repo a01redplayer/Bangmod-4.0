@@ -71,20 +71,22 @@ public final class InkShapes {
     // ---------------------------------------------------------------- wall crater ring
 
     /** Fraction of the half-size where the crater's edge sits (inside this the wall decal is empty). */
-    public static final double RING_INNER = 0.45;
+    public static final double RING_INNER = 0.38;
 
     public static Layers craterRing(int size, long seed) {
         Random rnd = new Random(seed ^ 0x5DEECE66DL);
 
-        Spike[] streaks = new Spike[26];
+        Spike[] streaks = new Spike[30];
+        double clump = rnd.nextDouble() * 6.28;
         for (int i = 0; i < streaks.length; i++) {
             double angle = (i + rnd.nextDouble() * 0.7) / streaks.length * Math.PI * 2.0;
-            double len = RING_INNER + 0.14 + Math.pow(rnd.nextDouble(), 0.8) * (0.99 - RING_INNER - 0.14);
-            streaks[i] = new Spike(angle, len, 0.03 + rnd.nextDouble() * 0.045, rnd.nextDouble() * 6.28, rnd.nextDouble() < 0.3);
+            angle += 0.55 * Math.sin(2.0 * angle + clump);           // bunch them up, not evenly spaced
+            double len = RING_INNER + 0.10 + Math.pow(rnd.nextDouble(), 1.7) * (0.99 - RING_INNER - 0.10);
+            streaks[i] = new Spike(angle, len, 0.02 + rnd.nextDouble() * 0.05, rnd.nextDouble() * 6.28, rnd.nextDouble() < 0.3);
         }
-        Zig[] cracks = new Zig[22];
+        Zig[] cracks = new Zig[30];
         for (int i = 0; i < cracks.length; i++) {
-            cracks[i] = new Zig(rnd.nextDouble() * Math.PI * 2.0, RING_INNER + 0.01, RING_INNER + 0.15 + rnd.nextDouble() * 0.38,
+            cracks[i] = new Zig(rnd.nextDouble() * Math.PI * 2.0, RING_INNER + 0.01, RING_INNER + 0.18 + rnd.nextDouble() * 0.44,
                     rnd.nextDouble() * 6.28, rnd.nextDouble() < 0.2);
         }
         Drop[] drops = new Drop[40];
@@ -95,6 +97,16 @@ public final class InkShapes {
             drops[i] = new Drop(Math.cos(a) * r, Math.sin(a) * r, Math.max(0.006, s * 1.7), Math.max(0.006, s), a, rnd.nextDouble() < 0.3);
         }
         double[] rim = {rnd.nextDouble() * 6.28, rnd.nextDouble() * 6.28, rnd.nextDouble() * 6.28};
+        // Concentric cracks joining the radial ones, like cracked glass: straight-ish chords between random knots
+        final int knots = 14;
+        double[][] web = new double[5][knots + 1];
+        double[] webGap = new double[5];
+        for (int i = 0; i < web.length; i++) {
+            double base = RING_INNER + 0.08 + i * 0.105;
+            for (int k = 0; k < knots; k++) web[i][k] = base + (rnd.nextDouble() - 0.5) * 0.045;
+            web[i][knots] = web[i][0];
+            webGap[i] = rnd.nextDouble() * 6.28;
+        }
 
         Painter painter = (x, y) -> {
             double r = Math.sqrt(x * x + y * y);
@@ -109,6 +121,14 @@ public final class InkShapes {
             }
             for (Zig z : cracks) {
                 if (zigHit(x, y, z)) return z.crimson ? 2 : 3;
+            }
+            for (int wi = 0; wi < web.length; wi++) {
+                double pos = (t + Math.PI) / (2.0 * Math.PI) * knots;
+                int k0 = Math.min(knots - 1, (int) Math.floor(pos));
+                double f = pos - k0;
+                double ringR = web[wi][k0] + (web[wi][k0 + 1] - web[wi][k0]) * f;
+                boolean present = Math.sin(3 * t + webGap[wi]) > -0.3; // arcs come and go, they are not full rings
+                if (present && Math.abs(r - ringR) < 0.0042) return 3;
             }
             for (Drop d : drops) {
                 if (dropHit(x, y, d)) return d.crimson ? 2 : 1;
@@ -221,7 +241,7 @@ public final class InkShapes {
         double along = x * c + y * sn;
         if (along <= z.r0 || along >= z.r1) return false;
         double side = -x * sn + y * c;
-        double zig = 0.022 * Math.sin(along * 38.0 + z.phase) + 0.01 * Math.sin(along * 91.0 + z.phase * 2.0);
+        double zig = 0.008 * Math.sin(along * 26.0 + z.phase) + 0.004 * Math.sin(along * 71.0 + z.phase * 2.0);
         double thin = 0.0065 * (1.0 - (along - z.r0) / (z.r1 - z.r0) * 0.6);
         return Math.abs(side - zig) < thin;
     }

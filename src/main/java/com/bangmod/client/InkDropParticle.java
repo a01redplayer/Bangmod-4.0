@@ -9,7 +9,7 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 import javax.annotation.Nullable;
 
-/** A flung droplet of black (sometimes dark crimson) ink: a small hand-drawn blot that arcs and falls. */
+/** A flung droplet of blood (dark red, sometimes brighter): a small hand-drawn blot that arcs and falls. */
 public class InkDropParticle extends TextureSheetParticle {
 
     protected InkDropParticle(ClientLevel level, double x, double y, double z,
@@ -23,11 +23,8 @@ public class InkDropParticle extends TextureSheetParticle {
         this.hasPhysics = true;
         this.lifetime = 22 + this.random.nextInt(22);
         this.quadSize = 0.05F + this.random.nextFloat() * 0.09F;
-        if (this.random.nextFloat() < 0.25F) {
-            this.setColor(0.30F, 0.015F, 0.035F); // dark crimson accent
-        } else {
-            this.setColor(0.03F, 0.025F, 0.03F);  // ink black
-        }
+        float[] c = this.random.nextFloat() < 0.25F ? BloodPalette.accent() : BloodPalette.main();
+        this.setColor(c[0], c[1], c[2]);
         this.roll = this.oRoll = this.random.nextFloat() * 6.2832F;
         this.pickSprite(sprites);
     }

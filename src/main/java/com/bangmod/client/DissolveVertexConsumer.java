@@ -85,6 +85,8 @@ public class DissolveVertexConsumer implements VertexConsumer {
     private final Vector3f tmp = new Vector3f();
     private final float[] mod = new float[4];   // r, g, b, a multipliers
     private float lx, ly, lz;
+    private final float[] edgeColor = BloodPalette.edge();
+    private final float[] accentColor = BloodPalette.cutAccent();
 
     // One face (4 corners) collected from the fast path before tiling
     private final float[][] q = new float[4][15]; // x y z  r g b a  u v  nx ny nz  lx ly lz
@@ -140,12 +142,12 @@ public class DissolveVertexConsumer implements VertexConsumer {
         }
 
         float shade = 1.0F - dark * 0.92F;
-        float r = shade + (0.34F - shade) * crimson;
-        float g = shade + (0.03F - shade) * crimson;
-        float b = shade + (0.05F - shade) * crimson;
-        r += (0.04F - r) * ink;                              // inked edges, like manga linework
-        g += (0.04F - g) * ink;
-        b += (0.04F - b) * ink;
+        float r = shade + (accentColor[0] - shade) * crimson;
+        float g = shade + (accentColor[1] - shade) * crimson;
+        float b = shade + (accentColor[2] - shade) * crimson;
+        r += (edgeColor[0] - r) * ink;                       // wet edge, like manga linework
+        g += (edgeColor[1] - g) * ink;
+        b += (edgeColor[2] - b) * ink;
         mod[0] = r;
         mod[1] = g;
         mod[2] = b;

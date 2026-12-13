@@ -18,13 +18,16 @@ HOW TO USE
 - Hold B: your hand rises into a finger gun and the screen edges darken.
 - Look at a mob (ideally with a wall behind it) and release B: BANG.
   * The mob is cut in two across the body: the upper half is knocked
-    away along your shot, the lower half leans, black ink bursts from
-    the wound. Then the rest is slowly consumed over 10 seconds.
+    away along your shot, the lower half leans. The torso between them is
+    simply gone (see-through). Blood splashes fly toward the wall. Then the
+    rest is slowly consumed over 10 seconds.
   * The force carries on into the wall behind it and blows an oval
     crater, with a shattered rim, cracks and ink streaks around it.
   * Shooting a wall directly makes the same crater.
 
 CRATER SETTINGS (config/bangmod-common.toml, created on first run)
+- redBlood: true = dark blood red splashes (default), false = black ink.
+  (needs a game restart)
 - terrainDestruction: false = cracks and ink only, no blocks removed.
 - craterRadius, craterDepth, maxBlocks, maxBlockHardness,
   blockDropChance (default 0 = no drops), respectMobGriefingRule.

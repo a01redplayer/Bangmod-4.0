@@ -22,6 +22,7 @@ public final class CraterShape {
     private final float rx, ry, depth;
     private final long seed;
     private final int[] u, v, n;
+    private final double ph1, ph2, ph3; // phases of the rim's lobes, from the seed
 
     private CraterShape(BlockPos center, Direction face, float rx, float ry, float depth, long seed) {
         this.center = center;
@@ -30,6 +31,9 @@ public final class CraterShape {
         this.ry = ry;
         this.depth = depth;
         this.seed = seed;
+        this.ph1 = (seed & 0xFFL) * 0.0245;
+        this.ph2 = ((seed >> 8) & 0xFFL) * 0.0245;
+        this.ph3 = ((seed >> 16) & 0xFFL) * 0.0245;
         this.n = new int[]{face.getStepX(), face.getStepY(), face.getStepZ()};
         switch (face.getAxis()) {
             case X -> { u = new int[]{0, 0, 1}; v = new int[]{0, 1, 0}; }
@@ -90,10 +94,18 @@ public final class CraterShape {
         return Math.sqrt(ea * ea + eb * eb);
     }
 
+    /** How far the rim wanders in or out at this spot: big lobes plus per-block jaggedness (a shattered edge). */
+    private double rimWander(int a, int b) {
+        double ang = Math.atan2(b / (ry + 0.5), a / (rx + 0.5));
+        double lobes = 0.07 * Math.sin(5 * ang + ph1) + 0.05 * Math.sin(9 * ang + ph2) + 0.03 * Math.sin(14 * ang + ph3);
+        return lobes + 0.2 * noise(a, b, 1);
+    }
+
     private int depthAt(int a, int b) {
-        double e = baseRadius(a, b) + 0.16 * noise(a, b, 1);
+        double e = baseRadius(a, b) + rimWander(a, b);
         if (e >= 1.0) return 0;
-        int k = (int) Math.round(depth * Math.sqrt(1.0 - e) + 0.35);
+        // A funnel: steep near the rim, deepest in the middle
+        int k = (int) Math.round(depth * Math.pow(1.0 - e, 0.75) + 0.3);
         return Math.max(1, Math.min(k, (int) Math.ceil(depth) + 1));
     }
 
@@ -118,30 +130,32 @@ public final class CraterShape {
      */
     public Map<BlockPos, Integer> crackStages() {
         Map<BlockPos, Integer> out = new HashMap<>();
-        int range = (int) Math.ceil(Math.max(rx, ry)) + 3;
+        int range = (int) Math.ceil(Math.max(rx, ry)) + 5;
 
+        // A wide halo of cracks around the rim, thinning out with distance (like cracked glass)
         for (int a = -range; a <= range; a++) {
             for (int b = -range; b <= range; b++) {
                 if (depthAt(a, b) != 0) continue;
                 double e = baseRadius(a, b);
-                if (e < 1.45) {
-                    out.merge(surface(a, b), Math.max(3, 8 - (int) ((e - 1.0) * 10.0)), Math::max);
+                if (e < 1.7) {
+                    out.merge(surface(a, b), Math.max(3, 8 - (int) ((e - 1.0) * 8.0)), Math::max);
                 }
             }
         }
 
+        // Long cracks running outward from the rim
         Random rnd = new Random(seed ^ 0x1234ABCDL);
-        int streaks = 9;
+        int streaks = 12;
         for (int i = 0; i < streaks; i++) {
             double angle = (i + rnd.nextDouble() * 0.8) / streaks * Math.PI * 2.0;
-            double length = 2.0 + rnd.nextDouble() * 2.5;
+            double length = 3.0 + rnd.nextDouble() * 4.0;
             double cos = Math.cos(angle), sin = Math.sin(angle);
             double rimA = (rx + 0.5) * cos, rimB = (ry + 0.5) * sin;
             for (double s = 0.0; s <= length; s += 0.5) {
                 int a = (int) Math.round(rimA + cos * s);
                 int b = (int) Math.round(rimB + sin * s);
                 if (depthAt(a, b) != 0) continue;
-                out.merge(surface(a, b), Math.max(2, 7 - (int) (s * 1.5)), Math::max);
+                out.merge(surface(a, b), Math.max(2, 7 - (int) s), Math::max);
             }
         }
         return out;
